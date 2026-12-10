@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Math Level Up</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Level Up">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fff2cc">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: linear-gradient(#fff2cc, #cceaff);
+    color: #333; height: 100dvh; touch-action: manipulation;
+  }
+  button { font: inherit; cursor: pointer; border: 0; color: inherit; }
+
+  .screen {
+    display: none; position: absolute; inset: 0; flex-direction: column; align-items: center;
+    padding: max(14px, env(safe-area-inset-top)) 18px max(16px, env(safe-area-inset-bottom));
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .screen.on { display: flex; }
+
+  /* ---------- Home ---------- */
+  .title { margin: 8px 0 0; font-size: clamp(40px, 8vw, 72px); font-weight: 900; color: #ff8a00; text-align: center; line-height: 1; }
+  .title span { color: #7b3fe4; }
+  .starbig { font-size: clamp(30px, 5vw, 44px); font-weight: 900; margin: 10px 0 4px; }
+  .menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 12px 0; }
+  .big {
+    min-width: 220px; padding: 18px 26px; border-radius: 22px; font-size: clamp(24px, 3.4vw, 32px); font-weight: 900;
+    background: #fff; color: #7b3fe4; box-shadow: 0 5px 0 rgba(0,0,0,.15), 0 8px 16px rgba(0,0,0,.1);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .big small { font-size: .55em; font-weight: 800; opacity: .8; }
+  .big.play { background: linear-gradient(#34d399, #16a34a); color: #fff; }
+  .big.chal { background: linear-gradient(#fb923c, #ea580c); color: #fff; }
+  .card { width: 100%; max-width: 720px; background: rgba(255,255,255,.75); border-radius: 22px; padding: 14px 18px; margin: 8px 0; }
+  .card h3 { margin: 0 0 8px; font-size: 22px; color: #7b3fe4; }
+  .card p { margin: 8px 0 0; font-weight: 700; color: #555; }
+  .buddies, .trophies { display: flex; flex-wrap: wrap; gap: 6px; font-size: 34px; }
+  .buddies .lock, .trophies .lock { opacity: .25; filter: grayscale(1); }
+  .mini { background: rgba(255,255,255,.7); padding: 10px 16px; border-radius: 14px; font-weight: 800; color: #666; margin: 10px 0; }
+
+  /* ---------- Top bar ---------- */
+  .bar { width: 100%; max-width: 1000px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .bar h2, .bar .gtitle { margin: 0; font-size: clamp(20px, 3vw, 28px); font-weight: 900; color: #7b3fe4; text-align: center; flex: 1; }
+  .back { background: #fff; padding: 10px 16px; border-radius: 14px; font-weight: 900; font-size: 20px; color: #7b3fe4; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .pill { background: #fff; padding: 8px 14px; border-radius: 14px; font-weight: 900; font-size: 22px; white-space: nowrap; }
+  .pill.hot { background: #fee2e2; color: #dc2626; }
+
+  /* ---------- Levels ---------- */
+  .levelList { width: 100%; max-width: 900px; }
+  .stage h3 { margin: 18px 0 8px; font-size: 22px; }
+  .stage h3 small { color: #888; font-weight: 700; }
+  .lv { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (min-width: 700px) { .lv { grid-template-columns: repeat(10, 1fr); } }
+  .lvb {
+    aspect-ratio: 1; border-radius: 16px; background: #fff; font-weight: 900; font-size: 24px; color: #7b3fe4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,.12);
+  }
+  .lvb small { font-size: 12px; color: #f59e0b; letter-spacing: -1px; }
+  .lvb.locked { background: rgba(255,255,255,.4); color: #aaa; box-shadow: none; }
+  .lvb.cur { background: #7b3fe4; color: #fff; animation: pulse 1.2s infinite; }
+  .lvb.cur small { color: #fde68a; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+
+  /* ---------- Game ---------- */
+  .dots { display: flex; gap: 8px; margin: 14px 0 0; min-height: 20px; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.8); border: 3px solid #ddd; }
+  .dot.cur { border-color: #7b3fe4; }
+  .dot.good { background: #22c55e; border-color: #22c55e; }
+  .dot.help { background: #f59e0b; border-color: #f59e0b; }
+  .gmain { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+  .q { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .3em; font-size: clamp(44px, 9vmin, 96px); font-weight: 900; }
+  .q.long { font-size: clamp(36px, 7vmin, 76px); }
+  .q.shake { animation: shake .4s linear; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-14px)} 40%{transform:translateX(14px)} 60%{transform:translateX(-10px)} 80%{transform:translateX(10px)} }
+  .ans {
+    min-width: 2.2em; padding: 0 .25em; height: 1.4em; border-radius: 22px; background: #fff; border: 6px dashed #3b82f6;
+    display: inline-flex; align-items: center; justify-content: center; color: #1e3a8a;
+  }
+  .ans.empty { color: rgba(0,0,0,.2); }
+  .ans.right { border: 6px solid #22c55e; color: #16a34a; background: #dcfce7; }
+  .feedback { font-size: clamp(22px, 3.5vw, 30px); font-weight: 800; color: #7b3fe4; min-height: 1.4em; text-align: center; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: min(100%, 420px); }
+  .key {
+    height: clamp(58px, 9.5vmin, 84px); border-radius: 18px; font-size: clamp(30px, 5vmin, 44px); font-weight: 900; color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.3); box-shadow: 0 5px 0 rgba(0,0,0,.18);
+  }
+  .key:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .key.del { background: linear-gradient(#94a3b8, #64748b); }
+  .key.ok { background: linear-gradient(#34d399, #16a34a); }
+  .plus { position: fixed; font-size: 40px; font-weight: 900; color: #16a34a; pointer-events: none; animation: up 1s ease-out forwards; z-index: 30; }
+  @keyframes up { to { transform: translateY(-80px); opacity: 0; } }
+
+  /* ---------- Overlays ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(30, 20, 60, .45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .overlay.on { display: flex; }
+  .sheet {
+    background: #fffdf5; border-radius: 28px; padding: 22px 24px; width: min(100%, 680px); max-height: 100%; overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0,0,0,.3); font-size: clamp(19px, 2.6vw, 24px); font-weight: 600; animation: pop .3s cubic-bezier(.2,1.5,.4,1);
+  }
+  @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+  .sheet h2 { margin: 0 0 8px; color: #7b3fe4; font-size: clamp(24px, 3.6vw, 34px); }
+  .sheet.center { text-align: center; }
+  .sheet .big { margin: 16px auto 0; }
+  .exq { font-size: 1.5em; font-weight: 900; text-align: center; margin: 6px 0; }
+  .steps { margin: 8px 0; padding-left: 1.3em; line-height: 1.5; }
+  .steps li { margin: 6px 0; }
+  .steps b, .exbody b { color: #16a34a; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chips span { background: #e0e7ff; color: #3730a3; border-radius: 12px; padding: 4px 10px; font-weight: 900; position: relative; }
+  .chips span i { position: absolute; top: -9px; right: -4px; font-size: 12px; font-style: normal; background: #f59e0b; color: #fff; border-radius: 8px; padding: 0 5px; }
+  .chips span.last { background: #22c55e; color: #fff; }
+  .pics { font-size: 30px; line-height: 1.3; margin: 6px 0; }
+  .groups { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+  .groups div { background: #fef3c7; border-radius: 12px; padding: 4px 8px; font-size: 20px; letter-spacing: 1px; }
+  .grid { display: inline-block; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.5em; font-weight: 900; margin: 8px auto; background: #fff; padding: 6px 16px; border-radius: 14px; }
+  .grid .r { display: flex; }
+  .grid .r.line { border-bottom: 4px solid #333; }
+  .grid .r.res { color: #16a34a; }
+  .grid .c { width: 1.05em; text-align: center; }
+  .grid .carry { font-size: .55em; width: 1.909em; color: #ea580c; height: 1.2em; }
+  .gridwrap { text-align: center; }
+  .tip { background: #fef9c3; border-radius: 14px; padding: 8px 12px; margin-top: 8px; }
+  .rstars { font-size: 70px; letter-spacing: 6px; margin: 6px 0; }
+  .rstars .off { opacity: .2; filter: grayscale(1); }
+  .rscore { font-size: 64px; font-weight: 900; color: #ea580c; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+  .btns button { padding: 14px 20px; border-radius: 16px; font-weight: 900; font-size: 22px; background: #ede9fe; color: #7b3fe4; }
+  .btns button.primary { background: linear-gradient(#34d399, #16a34a); color: #fff; }
+  .board { margin: 10px auto 0; border-collapse: collapse; font-size: 20px; }
+  .board td { padding: 4px 12px; }
+  .board tr.me { background: #fde68a; font-weight: 900; }
+  .newthing { font-size: 26px; font-weight: 900; color: #ea580c; margin-top: 8px; }
+  .fall { position: fixed; top: -60px; font-size: 40px; pointer-events: none; z-index: 40; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<section id="home" class="screen on">
+  <h1 class="title">Math <span>Level Up</span></h1>
+  <div class="starbig">⭐ <span id="hStars">0</span></div>
+  <div class="menu">
+    <button class="big play" id="bPlay">▶ Play <small id="hNext">Level 1</small></button>
+    <button class="big" id="bLevels">🗺️ Levels <small>1 – 100</small></button>
+    <button class="big chal" id="bChal">⏱️ Challenge <small id="hBest">Set a high score!</small></button>
+  </div>
+  <div class="card"><h3>🐾 My buddies</h3><div id="buddies" class="buddies"></div><p id="buddyNext"></p></div>
+  <div class="card"><h3>🏆 Trophies</h3><div id="trophies" class="trophies"></div></div>
+  <button class="mini" id="bSound">🔊 Sound on</button>
+</section>
+
+<!-- ============ LEVELS ============ -->
+<section id="levels" class="screen">
+  <div class="bar"><button class="back" id="lvBack">← Home</button><h2>Pick a level</h2><div class="pill">⭐ <span id="lvStars">0</span></div></div>
+  <div id="levelList" class="levelList"></div>
+  <button class="mini" id="bReset">Reset all progress</button>
+</section>
+
+<!-- ============ GAME ============ -->
+<section id="game" class="screen">
+  <div class="bar"><button class="back" id="gBack">←</button><div class="gtitle" id="gTitle"></div><div class="pill" id="gRight"></div></div>
+  <div class="dots" id="dots"></div>
+  <div class="gmain">
+    <div class="q" id="q"><span id="qText"></span><span>=</span><span class="ans empty" id="ansBox">?</span></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+  <div class="keys" id="keys"></div>
+</section>
+
+<!-- ============ EXPLAIN ============ -->
+<div class="overlay" id="explain">
+  <div class="sheet">
+    <h2>Let's figure it out together 🧠</h2>
+    <div class="exq" id="exQ"></div>
+    <p id="exYou"></p>
+    <div id="exBody" class="exbody"></div>
+    <button class="big play" id="exOk">Got it! Let me try ✏️</button>
+  </div>
+</div>
+
+<!-- ============ RESULT ============ -->
+<div class="overlay" id="result">
+  <div class="sheet center">
+    <h2 id="rTitle"></h2>
+    <div id="rMain"></div>
+    <p id="rInfo"></p>
+    <div id="rExtra"></div>
+    <div class="btns" id="rBtns"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ri = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+
+  // =====================================================================
+  //  LEVELS: 100 levels in 10 stages. Each level = 10 questions.
+  // =====================================================================
+  const STAGES = [
+    { icon: "🍎", name: "Add & take away to 20" },
+    { icon: "🚗", name: "Two-digit numbers" },
+    { icon: "✖️", name: "Times tables" },
+    { icon: "🍕", name: "Sharing (division)" },
+    { icon: "💯", name: "Hundreds" },
+    { icon: "🚀", name: "Bigger times" },
+    { icon: "🧁", name: "Bigger sharing" },
+    { icon: "🏰", name: "Thousands" },
+    { icon: "🦖", name: "2-digit × 2-digit" },
+    { icon: "👑", name: "Champion mix" },
+  ];
+  const stageOf = L => Math.floor((L - 1) / 10);
+  const PER_LEVEL = 10;
+
+  function P(op, a, b) {
+    const ans = op === "+" ? a + b : op === "−" ? a - b : op === "×" ? a * b : a / b;
+    return { op, a, b, ans };
+  }
+  const digs = n => String(n).split("").reverse().map(Number);
+  function hasCarry(a, b) { const A = digs(a), B = digs(b); for (let i = 0; i < Math.max(A.length, B.length); i++) if ((A[i] || 0) + (B[i] || 0) >= 10) return true; return false; }
+  function hasBorrow(a, b) { const A = digs(a), B = digs(b); for (let i = 0; i < B.length; i++) if ((A[i] || 0) < B[i]) return true; return false; }
+
+  function addP(lo, hi, maxSum, noCarry) {
+    for (let k = 0; k < 300; k++) {
+      const a = ri(lo, hi), b = ri(lo, hi);
+      if (a + b > maxSum || (noCarry && hasCarry(a, b))) continue;
+      return P("+", a, b);
+    }
+    return P("+", lo, lo);
+  }
+  function subP(lo, hi, noBorrow) {
+    for (let k = 0; k < 300; k++) {
+      const a = ri(lo, hi), b = ri(Math.ceil(lo / 2), a);
+      if (noBorrow && hasBorrow(a, b)) continue;
+      return P("−", a, b);
+    }
+    return P("−", hi, lo);
+  }
+  function mulT(max) { const a = ri(2, max), b = ri(1, 10); return Math.random() < .5 ? P("×", a, b) : P("×", b, a); }
+  function divP(dLo, dHi, qLo, qHi) { const d = ri(dLo, dHi), q = ri(qLo, qHi); return P("÷", d * q, d); }
+
+  function gen(L) {
+    const s = stageOf(L), t = ((L - 1) % 10) / 9;   // t goes 0 → 1 inside a stage
+    const r = Math.random();
+    switch (s) {
+      case 0: { const N = 10 + Math.round(t * 10);
+        if (r < .55) { const a = ri(0, N - 1); return P("+", a, ri(1, N - a)); }
+        const a = ri(2, N); return P("−", a, ri(1, a)); }
+      case 1: { const hi = Math.round(30 + t * 69);
+        return r < .5 ? addP(10, hi, 99, t < .5) : subP(10, hi, t < .5); }
+      case 2: return r < .15 ? addP(10, 60, 99, false) : mulT(t < .5 ? 5 : 10);
+      case 3: { const tm = t < .5 ? 5 : 10; return r < .35 ? mulT(tm) : divP(2, tm, 1, 10); }
+      case 4: { const hi = Math.round(300 + t * 699);
+        return r < .5 ? addP(100, hi, 999, t < .3) : subP(100, hi, t < .3); }
+      case 5: { if (t < .35) return mulT(12);
+        const p = P("×", ri(11, Math.round(20 + t * 79)), ri(2, 9));
+        return r < .5 ? p : P("×", p.b, p.a); }
+      case 6: return r < .3 ? P("×", ri(11, 60), ri(2, 9)) : divP(2, 9, 2, Math.round(10 + t * 20));
+      case 7: { const hi = Math.round(3000 + t * 6999);
+        return r < .5 ? addP(1000, hi, 9999, t < .2) : subP(1000, hi, t < .2); }
+      case 8: return r < .6
+        ? P("×", ri(11, Math.round(20 + t * 79)), ri(11, Math.round(15 + t * 40)))
+        : divP(11, Math.round(15 + t * 15), 2, Math.round(9 + t * 21));
+      default: return gen(ri(1, 8) * 10 + ri(5, 10));   // champion mix: tough ones from every stage
+    }
+  }
+
+  // =====================================================================
+  //  EXPLANATIONS (shown when an answer is wrong)
+  // =====================================================================
+  const PLACE = ["ones", "tens", "hundreds", "thousands", "ten-thousands"];
+  const chips = (nums, numbered) => `<div class="chips">${nums.map((n, i) =>
+    `<span class="${i === nums.length - 1 ? "last" : ""}">${n}${numbered ? `<i>${i + 1}</i>` : ""}</span>`).join("")}</div>`;
+  const steps = list => `<ol class="steps">${list.map(s => `<li>${s}</li>`).join("")}</ol>`;
+  const tip = s => `<div class="tip">💡 ${s}</div>`;
+  const range = (from, count, stepBy = 1) => Array.from({ length: count }, (_, i) => from + i * stepBy);
+
+  function grid(a, b, op, res, carries) {
+    const w = Math.max(String(a).length, String(b).length, String(res).length);
+    const cell = (ch, cls = "") => `<span class="c ${cls}">${ch}</span>`;
+    const row = (lead, n, cls = "") => `<div class="r ${cls}">${cell(lead)}${String(n).padStart(w, " ").split("").map(ch => cell(ch === " " ? "" : ch)).join("")}</div>`;
+    let h = `<div class="gridwrap"><div class="grid">`;
+    if (carries) { let s = ""; for (let i = w - 1; i >= 0; i--) s += cell(carries[i] ? "1" : "", "carry"); h += `<div class="r">${cell("")}${s}</div>`; }
+    return h + row("", a) + row(op, b, "line") + row("", res, "res") + "</div></div>";
+  }
+
+  function explainAdd(a, b) {
+    const s = a + b;
+    if (s <= 20) {
+      const big = Math.max(a, b), small = Math.min(a, b);
+      let h = s <= 12 ? `<div class="pics">${"🍎".repeat(a)} + ${"🍌".repeat(b)}</div>` : "";
+      if (small === 0) return h + `Adding <b>0</b> changes nothing! ${a} + ${b} = <b>${s}</b>`;
+      h += `Start at the bigger number <b>${big}</b>, then count up <b>${small}</b> more:` + chips(range(big + 1, small), true);
+      h += `So ${a} + ${b} = <b>${s}</b>`;
+      if (b > a) h += tip("Starting with the bigger number makes counting faster!");
+      return h;
+    }
+    const A = digs(a), B = digs(b), carries = [], list = [];
+    let carry = 0;
+    for (let i = 0; i < Math.max(A.length, B.length); i++) {
+      const x = A[i] || 0, y = B[i] || 0, tot = x + y + carry;
+      let txt = `<b>${cap(PLACE[i])}:</b> ${x} + ${y}${carry ? " + 1 (carried)" : ""} = ${tot}`;
+      txt += tot >= 10 ? ` → write <b>${tot % 10}</b>, carry 1 to the ${PLACE[i + 1]}` : ` → write <b>${tot}</b>`;
+      list.push(txt);
+      carry = tot >= 10 ? 1 : 0;
+      carries[i + 1] = carry;
+    }
+    if (carry) list.push(`<b>${cap(PLACE[Math.max(A.length, B.length)])}:</b> just the carried 1 → write <b>1</b>`);
+    return `Stack the numbers and add one column at a time, starting from the <b>ones</b> on the right:` +
+      grid(a, b, "+", s, carries) + steps(list) + `So ${a} + ${b} = <b>${s}</b>`;
+  }
+
+  function explainSub(a, b) {
+    const r = a - b;
+    if (a <= 20) {
+      let h = a <= 12 ? `<div class="pics">${"🍎".repeat(r)}${"<span style='opacity:.3'>🍎</span>".repeat(b)}</div>` : "";
+      if (b === 0) return h + `Taking away <b>0</b> changes nothing! ${a} − 0 = <b>${a}</b>`;
+      if (b === a) return h + `Taking away <b>everything</b> leaves nothing! ${a} − ${b} = <b>0</b>`;
+      h += `Start at <b>${a}</b> and count back <b>${b}</b>:` + chips(range(a - 1, b, -1), true);
+      h += `So ${a} − ${b} = <b>${r}</b>` + tip(`Check it: ${r} + ${b} = ${a} ✓`);
+      return h;
+    }
+    const A = digs(a), B = digs(b), list = [];
+    let borrow = 0;
+    for (let i = 0; i < A.length; i++) {
+      const top = A[i], y = B[i] || 0;
+      let cur = top - borrow, txt = `<b>${cap(PLACE[i])}:</b> `;
+      if (borrow && top === 0) {   // borrowing across a zero
+        txt += `This 0 has nothing to lend, so it borrows 1 from the ${PLACE[i + 1]} first (0 → 10), then lends 1 away (10 → 9). Now ${9} − ${y} = <b>${9 - y}</b>`;
+        list.push(txt); borrow = 1; continue;
+      }
+      if (borrow) txt += `${top} lent 1, so it is now ${cur}. `;
+      if (cur < y) {
+        txt += `${cur} is smaller than ${y}, so borrow 1 from the ${PLACE[i + 1]} (that's +10): ${cur + 10} − ${y} = <b>${cur + 10 - y}</b>`;
+        borrow = 1;
+      } else { txt += `${cur} − ${y} = <b>${cur - y}</b>`; borrow = 0; }
+      list.push(txt);
+    }
+    return `Stack the numbers and take away one column at a time, starting from the <b>ones</b> on the right:` +
+      grid(a, b, "−", r) + steps(list) + `So ${a} − ${b} = <b>${r}</b>` + tip(`Check it: ${r} + ${b} = ${a} ✓`);
+  }
+
+  function smallMul(x, k) {   // a little hint like "(20 × 4 = 80 and 3 × 4 = 12)"
+    if (x <= 12 || k <= 1) return "";
+    const xt = Math.floor(x / 10) * 10, xo = x % 10;
+    return xo ? ` <small>(${xt} × ${k} = ${xt * k}, ${xo} × ${k} = ${xo * k}, ${xt * k} + ${xo * k} = ${x * k})</small>` : "";
+  }
+
+  function explainMul(a, b) {
+    const r = a * b;
+    if (a === 0 || b === 0) return `Anything times <b>0</b> is <b>0</b>! (${a} × ${b} = 0)`;
+    if (a === 1 || b === 1) return `Anything times <b>1</b> stays the same! ${a} × ${b} = <b>${r}</b>`;
+    if (a <= 12 && b <= 12) {
+      const big = Math.max(a, b), small = Math.min(a, b);
+      let h = `${a} × ${b} means <b>${a} groups of ${b}</b>.`;
+      if (r <= 60) h += `<div class="groups">${Array.from({ length: a }, () => `<div>${"●".repeat(b)}</div>`).join("")}</div>`;
+      h += `Skip-count by <b>${big}s</b>, ${small} times:` + chips(range(big, small, big), true);
+      h += `So ${a} × ${b} = <b>${r}</b>`;
+      if (a === 10 || b === 10) h += tip("Times 10 is easy: just put a 0 on the end!");
+      else if (a === 5 || b === 5) h += tip("Fives always end in 0 or 5!");
+      else if (a === 2 || b === 2) h += tip("Times 2 is the same as doubling!");
+      return h;
+    }
+    const big = Math.max(a, b), small = Math.min(a, b);
+    if (small <= 9) {
+      const t = Math.floor(big / 10) * 10, o = big % 10;
+      const list = [`Break <b>${big}</b> into <b>${t}</b> and <b>${o}</b>.`,
+        `${t} × ${small} = <b>${t * small}</b> <small>(${t / 10} × ${small} = ${t / 10 * small}, then put a 0 on the end)</small>`];
+      if (o) list.push(`${o} × ${small} = <b>${o * small}</b>`, `Add them up: ${t * small} + ${o * small} = <b>${r}</b>`);
+      return `Big times is easier in small pieces!` + steps(list) + `So ${a} × ${b} = <b>${r}</b>`;
+    }
+    const bt = Math.floor(b / 10) * 10, bo = b % 10, k = bt / 10;
+    const list = [`Break <b>${b}</b> into <b>${bt}</b> and <b>${bo}</b>. So we do ${a} × ${bt} and ${a} × ${bo}.`,
+      `${a} × ${bt}: first ${a} × ${k} = ${a * k}${smallMul(a, k)}, then put a 0 on the end → <b>${a * bt}</b>`];
+    if (bo) list.push(`${a} × ${bo} = <b>${a * bo}</b>${smallMul(a, bo)}`, `Add them up: ${a * bt} + ${a * bo} = <b>${r}</b>`);
+    return `Big times is easier in small pieces!` + steps(list) + `So ${a} × ${b} = <b>${r}</b>`;
+  }
+
+  function explainDiv(n, d) {
+    const q = n / d;
+    let h = `${n} ÷ ${d} asks: <b>how many ${d}s fit into ${n}?</b> `;
+    if (d === 1) return h + `Dividing by 1 changes nothing! ${n} ÷ 1 = <b>${n}</b>`;
+    if (q <= 12 && d <= 12) {
+      h += `<br>Skip-count by <b>${d}s</b> until you reach ${n}, and count the jumps:` + chips(range(d, q, d), true);
+      return h + `That's <b>${q}</b> jumps, so ${n} ÷ ${d} = <b>${q}</b>` + tip(`Check it: ${d} × ${q} = ${n} ✓`);
+    }
+    const tq = Math.floor(q / 10) * 10, oq = q - tq, rest = n - d * tq;
+    const list = [`Take a big chunk: ${d} × ${tq} = <b>${d * tq}</b> <small>(${d} × ${tq / 10} = ${d * tq / 10}, then put a 0 on the end)</small>`,
+      `${n} − ${d * tq} = <b>${rest}</b> left over.`];
+    if (oq) list.push(`How many ${d}s fit into ${rest}? ${d} × ${oq} = ${rest}, so <b>${oq}</b> more.`, `Add up the groups: ${tq} + ${oq} = <b>${q}</b>`);
+    return h + `<br>Think about times tables in chunks:` + steps(list) + `So ${n} ÷ ${d} = <b>${q}</b>` + tip(`Check it: ${d} × ${q} = ${n} ✓`);
+  }
+
+  function explain(p) {
+    return p.op === "+" ? explainAdd(p.a, p.b) : p.op === "−" ? explainSub(p.a, p.b) : p.op === "×" ? explainMul(p.a, p.b) : explainDiv(p.a, p.b);
+  }
+
+  // =====================================================================
+  //  SAVED PROGRESS (stays on the device)
+  // =====================================================================
+  const KEY = "mathLevelUp.v1";
+  const BUDDIES = ["🐶","🐱","🐰","🦊","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🦉","🦄","🐝","🦋","🐢","🐙",
+                   "🦀","🐬","🐳","🦈","🐊","🦖","🦕","🐘","🦒","🦓","🦘","🦔","🐉","🦩","🦜","🐿️","🦦","🦭","🚀","🛸"];
+  const STARS_PER_BUDDY = 10;
+  let save = load();
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.levels) return s; } catch (_) {}
+    return { levels: {}, unlocked: 1, scores: [], bonus: 0, sound: true };
+  }
+  function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} }
+  const totalStars = () => Object.values(save.levels).reduce((t, l) => t + (l.stars || 0), 0) + save.bonus;
+  const bestScore = () => save.scores.length ? save.scores[0].score : 0;
+  const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
+
+  // =====================================================================
+  //  SCREENS
+  // =====================================================================
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+    if (id === "home") renderHome();
+    if (id === "levels") renderLevels();
+  }
+
+  function renderHome() {
+    const tot = totalStars(), n = Math.min(BUDDIES.length, Math.floor(tot / STARS_PER_BUDDY));
+    $("hStars").textContent = tot;
+    $("hNext").textContent = `Level ${Math.min(save.unlocked, 100)}`;
+    $("hBest").textContent = bestScore() ? `Beat ${bestScore()}!` : "Set a high score!";
+    $("buddies").innerHTML = BUDDIES.map((b, i) => i < n ? `<span>${b}</span>` : `<span class="lock">❔</span>`).join("");
+    $("buddyNext").textContent = n < BUDDIES.length
+      ? `${STARS_PER_BUDDY - (tot % STARS_PER_BUDDY)} more ⭐ to unlock your next buddy!` : "You found every buddy! 🎉";
+    $("trophies").innerHTML = STAGES.map((s, i) =>
+      save.levels[(i + 1) * 10] ? `<span title="${s.name}">${s.icon}</span>` : `<span class="lock">${s.icon}</span>`).join("");
+    $("bSound").textContent = save.sound ? "🔊 Sound on" : "🔇 Sound off";
+  }
+
+  function renderLevels() {
+    $("lvStars").textContent = totalStars();
+    $("levelList").innerHTML = STAGES.map((s, si) => {
+      let h = `<div class="stage"><h3>${s.icon} ${s.name} <small>Levels ${si * 10 + 1}–${si * 10 + 10}</small></h3><div class="lv">`;
+      for (let L = si * 10 + 1; L <= si * 10 + 10; L++) {
+        const rec = save.levels[L], locked = L > save.unlocked, cur = L === save.unlocked && !rec;
+        h += `<button class="lvb${locked ? " locked" : ""}${cur ? " cur" : ""}" data-l="${L}" ${locked ? "disabled" : ""}>
+          ${locked ? "🔒" : L}<small>${rec ? starStr(rec.stars) : locked ? "" : "☆☆☆"}</small></button>`;
+      }
+      return h + "</div></div>";
+    }).join("");
+    const cur = document.querySelector(".lvb.cur");
+    if (cur) setTimeout(() => cur.scrollIntoView({ block: "center" }), 0);
+  }
+
+  $("levelList").addEventListener("click", e => { const b = e.target.closest(".lvb"); if (b && !b.disabled) startLevel(+b.dataset.l); });
+  $("bPlay").onclick = () => { unlockAudio(); startLevel(Math.min(save.unlocked, 100)); };
+  $("bLevels").onclick = () => show("levels");
+  $("bChal").onclick = () => { unlockAudio(); startChallenge(); };
+  $("lvBack").onclick = () => show("home");
+  $("bSound").onclick = () => { save.sound = !save.sound; store(); renderHome(); };
+  $("bReset").onclick = () => {
+    if (confirm("Erase ALL stars, levels and high scores?")) { const snd = save.sound; localStorage.removeItem(KEY); save = load(); save.sound = snd; store(); show("home"); }
+  };
+
+  // =====================================================================
+  //  GAME
+  // =====================================================================
+  const PRAISE = ["Great job! 🎉", "You got it! 🙌", "Super! 🚀", "Awesome! 🌈", "Brilliant! 💡", "Math star! ⭐", "Yes! 💪"];
+  let G = null, timer = null;
+
+  // keypad
+  ["1","2","3","4","5","6","7","8","9","⌫","0","✓"].forEach((k, i) => {
+    const b = document.createElement("button");
+    b.className = "key" + (k === "⌫" ? " del" : k === "✓" ? " ok" : "");
+    b.textContent = k;
+    if (/\d/.test(k)) b.style.background = `hsl(${i * 33}, 75%, 55%)`;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); press(k); });
+    $("keys").appendChild(b);
+  });
+  window.addEventListener("keydown", e => {
+    if ($("explain").classList.contains("on")) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeExplain(); } return; }
+    if (!$("game").classList.contains("on") || $("result").classList.contains("on")) return;
+    if (/^\d$/.test(e.key)) press(e.key);
+    else if (e.key === "Backspace") press("⌫");
+    else if (e.key === "Enter") press("✓");
+  });
+
+  function press(k) {
+    if (!G || G.busy || G.over) return;
+    if (k === "⌫") G.input = G.input.slice(0, -1);
+    else if (k === "✓") return check();
+    else if (G.input.length < 5) G.input = (G.input === "0" ? "" : G.input) + k;
+    renderAns();
+  }
+
+  function startLevel(L) {
+    stopTimer();
+    G = { mode: "level", level: L, idx: 0, mistakes: 0, marks: [], start: Date.now(), last: "", input: "" };
+    const s = STAGES[stageOf(L)];
+    $("gTitle").textContent = `Level ${L} · ${s.icon} ${s.name}`;
+    $("gRight").className = "pill";
+    $("gRight").textContent = `⭐ ${totalStars()}`;
+    show("game");
+    nextProblem();
+  }
+
+  function startChallenge() {
+    stopTimer();
+    G = { mode: "challenge", score: 0, correct: 0, streak: 0, timeLeft: 90, paused: false, last: "", input: "", best: bestScore(), recordShown: false };
+    show("game");
+    $("dots").innerHTML = "";
+    renderChallengeBar();
+    nextProblem();
+    timer = setInterval(tick, 1000);
+  }
+  function stopTimer() { clearInterval(timer); timer = null; }
+
+  function tick() {
+    if (!G || G.mode !== "challenge" || G.paused || G.over) return;
+    G.timeLeft--;
+    renderChallengeBar();
+    if (G.timeLeft <= 0 && !G.busy) finishChallenge();
+  }
+  function renderChallengeBar() {
+    $("gTitle").textContent = `Score ${G.score}  ·  Best ${Math.max(G.best, 0)}`;
+    $("gRight").textContent = `⏱ ${Math.max(0, G.timeLeft)}`;
+    $("gRight").className = "pill" + (G.timeLeft <= 10 ? " hot" : "");
+  }
+
+  function nextProblem() {
+    let p, k = 0;
+    do {
+      const L = G.mode === "level" ? G.level : ri(Math.max(1, Math.min(save.unlocked, 100) - 15), Math.min(save.unlocked, 100));
+      p = gen(L); p.level = L;
+    } while (`${p.a}${p.op}${p.b}` === G.last && k++ < 30);
+    G.last = `${p.a}${p.op}${p.b}`;
+    G.p = p; G.tries = 0; G.input = ""; G.busy = false;
+    $("qText").textContent = `${p.a} ${p.op} ${p.b}`;
+    $("q").classList.toggle("long", `${p.a}${p.b}`.length > 6);
+    $("feedback").textContent = G.mode === "level" && G.idx === 0 ? "Type your answer, then press ✓" : "";
+    renderAns();
+    if (G.mode === "level") renderDots();
+  }
+
+  function renderAns() {
+    const box = $("ansBox");
+    box.textContent = G.input || "?";
+    box.className = "ans" + (G.input ? "" : " empty");
+  }
+  function renderDots() {
+    $("dots").innerHTML = Array.from({ length: PER_LEVEL }, (_, i) =>
+      `<div class="dot ${G.marks[i] || (i === G.idx ? "cur" : "")}"></div>`).join("");
+  }
+
+  function check() {
+    if (!G.input) return;
+    const v = +G.input, p = G.p;
+    if (v === p.ans) {
+      G.busy = true;
+      chime(true);
+      $("ansBox").className = "ans right";
+      if (G.mode === "level") {
+        G.marks[G.idx] = G.tries === 0 ? "good" : "help";
+        renderDots();
+      } else if (G.tries === 0) {
+        G.streak++; G.correct++;
+        const pts = 10 + stageOf(p.level) * 2 + (G.streak >= 3 ? 5 : 0);
+        G.score += pts;
+        floatText(`+${pts}${G.streak >= 3 ? " 🔥" : ""}`);
+        renderChallengeBar();
+      }
+      let msg = G.tries === 0 ? pick(PRAISE) : "That's it! 👍 Well done.";
+      if (G.mode === "challenge" && G.best && G.score > G.best && !G.recordShown) { G.recordShown = true; msg = "NEW RECORD! 🏆 Keep going!"; }
+      $("feedback").textContent = msg;
+      setTimeout(() => {
+        if (G.mode === "level") { G.idx++; G.idx >= PER_LEVEL ? finishLevel() : nextProblem(); }
+        else { G.timeLeft <= 0 ? finishChallenge() : nextProblem(); }
+      }, 850);
+    } else {
+      chime(false);
+      if (G.tries === 0 && G.mode === "level") G.mistakes++;
+      G.tries++;
+      if (G.mode === "challenge") { G.streak = 0; G.paused = true; }
+      const q = $("q"); q.classList.remove("shake"); void q.offsetWidth; q.classList.add("shake");
+      setTimeout(() => openExplain(p, v), 450);
+    }
+  }
+
+  function openExplain(p, v) {
+    $("exQ").textContent = `${p.a} ${p.op} ${p.b} = ?`;
+    $("exYou").innerHTML = `You said <b style="color:#dc2626">${v}</b> — close try! Here's how to solve it:`;
+    $("exBody").innerHTML = explain(p);
+    $("explain").classList.add("on");
+    $("explain").querySelector(".sheet").scrollTop = 0;
+  }
+  function closeExplain() {
+    $("explain").classList.remove("on");
+    G.input = ""; renderAns();
+    $("feedback").textContent = "Your turn! Type the answer ✏️";
+    if (G.mode === "challenge") G.paused = false;
+  }
+  $("exOk").onclick = closeExplain;
+
+  $("gBack").onclick = () => {
+    if (G && G.mode === "challenge") { stopTimer(); G.over = true; show("home"); }
+    else { G = null; show("levels"); }
+  };
+
+  // ---------- results ----------
+  function finishLevel() {
+    G.over = true;
+    const L = G.level, secs = Math.round((Date.now() - G.start) / 1000);
+    const stars = G.mistakes === 0 ? 3 : G.mistakes <= 2 ? 2 : 1;
+    const before = totalStars(), rec = save.levels[L] || {};
+    const firstClear = !rec.stars, newTime = rec.time && secs < rec.time;
+    save.levels[L] = { stars: Math.max(rec.stars || 0, stars), time: rec.time ? Math.min(rec.time, secs) : secs };
+    save.unlocked = Math.max(save.unlocked, Math.min(100, L + 1));
+    store();
+    const after = totalStars();
+
+    $("rTitle").textContent = stars === 3 ? "Perfect level! 🎉" : stars === 2 ? "Great work! 👏" : "Level complete! 💪";
+    $("rMain").innerHTML = `<div class="rstars">${"⭐".repeat(stars)}${`<span class="off">⭐</span>`.repeat(3 - stars)}</div>`;
+    let info = G.mistakes === 0 ? "No mistakes at all!" : `${G.mistakes} question${G.mistakes > 1 ? "s" : ""} to keep practising.`;
+    info += `<br>⏱ Time: ${fmt(secs)}`;
+    if (newTime) info += " — <b>new best time! 🏅</b>";
+    else if (rec.time) info += ` (your best: ${fmt(rec.time)} — try to beat it!)`;
+    if (rec.stars && stars > rec.stars) info += `<br><b>You beat your old score!</b>`;
+    else if (rec.stars > stars) info += `<br>Your best here is ${starStr(rec.stars)}`;
+    $("rInfo").innerHTML = info;
+
+    let extra = "";
+    if (firstClear && L % 10 === 0) extra += `<div class="newthing">🏆 Trophy won: ${STAGES[stageOf(L)].icon} ${STAGES[stageOf(L)].name}!</div>`;
+    if (firstClear && L === 100) extra += `<div class="newthing">👑 YOU BEAT ALL 100 LEVELS! MATH CHAMPION! 👑</div>`;
+    for (let i = Math.floor(before / STARS_PER_BUDDY); i < Math.floor(after / STARS_PER_BUDDY) && i < BUDDIES.length; i++)
+      extra += `<div class="newthing">New buddy unlocked: <span style="font-size:44px">${BUDDIES[i]}</span></div>`;
+    $("rExtra").innerHTML = extra;
+
+    const btns = [["↻ Again", () => startLevel(L)], ["🗺️ Levels", () => show("levels")]];
+    if (L < 100) btns.push(["Next level ▶", () => startLevel(L + 1), true]);
+    setButtons(btns);
+    $("result").classList.add("on");
+    fanfare(); confetti(stars === 3 ? 40 : 20);
+  }
+
+  function finishChallenge() {
+    if (G.over) return;
+    G.over = true; stopTimer();
+    const oldBest = bestScore(), record = G.score > oldBest && G.score > 0;
+    const entry = { score: G.score, correct: G.correct, date: new Date().toLocaleDateString(), id: Date.now() };
+    save.scores.push(entry);
+    save.scores.sort((x, y) => y.score - x.score);
+    save.scores = save.scores.slice(0, 5);
+    const bonus = Math.floor(G.correct / 5);
+    const before = totalStars();
+    save.bonus += bonus;
+    store();
+
+    $("rTitle").textContent = record ? "🏆 NEW HIGH SCORE! 🏆" : "Time's up! ⏱";
+    $("rMain").innerHTML = `<div class="rscore">${G.score}</div>`;
+    $("rInfo").innerHTML = `${G.correct} right answers · earned <b>+${bonus} ⭐</b>` +
+      (record ? (oldBest ? `<br>You beat your old best of ${oldBest}!` : "") : `<br>High score to beat: <b>${oldBest}</b> — you can do it!`);
+    let board = `<table class="board">${save.scores.map((s, i) =>
+      `<tr class="${s.id === entry.id ? "me" : ""}"><td>${["🥇","🥈","🥉","4.","5."][i]}</td><td>${s.score}</td><td>${s.date}</td></tr>`).join("")}</table>`;
+    for (let i = Math.floor(before / STARS_PER_BUDDY); i < Math.floor(totalStars() / STARS_PER_BUDDY) && i < BUDDIES.length; i++)
+      board += `<div class="newthing">New buddy unlocked: <span style="font-size:44px">${BUDDIES[i]}</span></div>`;
+    $("rExtra").innerHTML = `<h3 style="margin:14px 0 0;color:#7b3fe4">High scores</h3>` + board;
+    setButtons([["🏠 Home", () => show("home")], ["Play again ▶", () => startChallenge(), true]]);
+    $("result").classList.add("on");
+    fanfare(); if (record) confetti(50);
+  }
+
+  function setButtons(list) {
+    $("rBtns").innerHTML = "";
+    list.forEach(([label, fn, primary]) => {
+      const b = document.createElement("button");
+      b.textContent = label; if (primary) b.className = "primary";
+      b.onclick = () => { $("result").classList.remove("on"); fn(); };
+      $("rBtns").appendChild(b);
+    });
+  }
+
+  // ---------- little effects ----------
+  function floatText(txt) {
+    const r = $("ansBox").getBoundingClientRect(), el = document.createElement("div");
+    el.className = "plus"; el.textContent = txt;
+    el.style.left = r.left + r.width / 2 - 30 + "px"; el.style.top = r.top - 30 + "px";
+    document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
+  }
+  function confetti(n) {
+    const bits = ["⭐", "🌟", "🎉", "✨", "🎈"];
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement("div");
+      el.className = "fall"; el.textContent = pick(bits);
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.animationDuration = 1.5 + Math.random() * 1.5 + "s";
+      el.style.animationDelay = Math.random() * .6 + "s";
+      document.body.appendChild(el); setTimeout(() => el.remove(), 3800);
+    }
+  }
+
+  // ---------- sounds (no files needed) ----------
+  let ctx = null;
+  function unlockAudio() {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} }
+    if (ctx && ctx.state === "suspended") ctx.resume();
+  }
+  function tone(notes, type, gap, len) {
+    if (!ctx || !save.sound) return;
+    notes.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * gap;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.05);
+    });
+  }
+  const chime = good => good ? tone([523, 659, 784], "triangle", .1, .25) : tone([220, 180], "sine", .12, .25);
+  const fanfare = () => tone([523, 659, 784, 1047, 784, 1047], "triangle", .13, .3);
+
+  show("home");
+
+  // ---------- works offline (great for flights) ----------
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  window.__test = { gen, explain };   // used by automated checks
+})();
+</script>
+</body>
+</html>

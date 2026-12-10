@@ -1,0 +1,14 @@
+{
+  "name": "Math Level Up",
+  "short_name": "Level Up",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff2cc",
+  "theme_color": "#fff2cc",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
